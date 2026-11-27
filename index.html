@@ -733,7 +733,7 @@ class HostSession{
   }
   backup(){
     const e=this.eng;if(!this.net||this.dead)return;
-    const c=succ(e.players).slice(0,2);if(!c.length)return;
+    const c=succ(e.players).slice(0,4);if(!c.length)return;
     const st=JSON.stringify(e);
     for(const p of c)this.net.downTo(p.id,{type:"backup",state:st});
   }
@@ -802,7 +802,7 @@ class HostSession{
     if(this.net){
       const e=this.eng,hs=e.players.filter(p=>!p.bot&&p.id!=="me"&&p.connected);
       const cand=hs.find(p=>p.id===e.hostId)||hs.find(p=>!p.out)||hs[0];
-      if(cand)this.net.downTo(cand.id,{type:"migrate",state:JSON.stringify(e),name:cand.name,old:"h"+hexId()});
+      if(cand){this.net.downTo(cand.id,{type:"migrate",state:JSON.stringify(e),name:cand.name,old:"h"+hexId()});for(const p of hs)if(p!==cand)this.net.downTo(p.id,{type:"event",kind:"info",text:"The host left. "+cand.name+" is the new host."})}
       else for(const id of e.players.filter(p=>!p.bot&&p.id!=="me").map(p=>p.id).concat(e.specs.map(x=>x.id)))this.net.downTo(id,{type:"event",kind:"closed",text:"The host closed the room."});
       setTimeout(()=>this.net.close(),700);
     }
@@ -878,6 +878,7 @@ const snd=k=>beep(L("sn")[k]||SND[k]);
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 async function keepAwake(){try{if(navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request("screen");wake.addEventListener("release",()=>wake=null)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S)keepAwake()});
+addEventListener("pagehide",()=>{if(S instanceof HostSession&&S.net&&!S.dead){try{S.close()}catch(e){}}});
 
 let toastT=null;
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("on"),2200)}
@@ -958,7 +959,11 @@ function renderLobby(v){
   $("#lStart").disabled=v.players.length<2;
 }
 document.addEventListener("click",e=>{
-  const k=e.target.closest("[data-kick]");if(k&&S){S.send({t:"kick",id:k.dataset.kick});return}
+  const k=e.target.closest("[data-kick]");if(k&&S){
+    const id=k.dataset.kick,p=V&&V.players.find(x=>x.id===id),nm=p?p.name:"this player";
+    openBox('<b style="font-size:19px">Remove '+esc(nm)+'?</b><div style="margin:10px 0 14px">They will be taken out of the room. Are you sure?</div><div class="pbtns"><button class="ghost" id="ynNo">No</button><button class="btn" id="ynYes" data-id="'+esc(id)+'">Yes, remove</button></div>');return}
+  const yy=e.target.closest("#ynYes");if(yy){$("#rules").style.display="none";if(S)S.send({t:"kick",id:yy.dataset.id});return}
+  if(e.target.closest("#ynNo")){$("#rules").style.display="none";return}
   const b=e.target.closest("#settings button[data-k]");
   if(b&&S&&V){
     const f=FIELDS.find(x=>x[0]===b.dataset.k);let n=V.settings[f[0]]+f[4]*Number(b.dataset.d);
@@ -1173,6 +1178,7 @@ function sendPlay(pick){
 function onEvent(ev){
   if(ev.kind==="error"){busy=false;if(!V&&connecting){netFail(ev.text||"Could not join");return}toast(ev.text||"Not allowed");updateUi()}
   else if(ev.kind==="closed"){goHome();alertMsg(ev.text||"The room was closed.")}
+  else if(ev.kind==="info"){toast(ev.text||"")}
   else if(ev.kind==="react"&&V){
     snd("pop");
     const p=V.players.find(x=>x.name===ev.from),seat=p&&document.querySelector('tr[data-pid="'+CSS.escape(p.id)+'"]');
