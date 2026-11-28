@@ -367,13 +367,24 @@ body[data-theme=joker]{--pg:#130b1b;--tbl:radial-gradient(circle at 15% 20%,#5ac
 .sp-s{margin-top:10px;color:#9fb3e8;opacity:0;letter-spacing:.06em;font-size:14px;animation:spL .8s ease 2.3s forwards}
 @keyframes spL{to{opacity:1;transform:none}}
 @keyframes spSh{to{background-position:-200% 0}}
+
+#home{justify-content:flex-start;overflow-y:auto;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+#home .col{margin:auto 0;gap:14px}
+#home .btn{padding:19px 18px;font-size:19px;border-radius:20px}
+#fpanel{display:none;flex-direction:column;gap:10px}
+#fpanel.on{display:flex;animation:fadein .25s var(--ease)}
+#hnav{position:absolute;left:0;right:0;bottom:0;display:flex;padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:var(--pn,rgba(10,16,36,.9));border-top:1px solid var(--bd,rgba(255,255,255,.18));backdrop-filter:blur(8px)}
+#hnav button{flex:1;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--tx,var(--ink));padding:4px 0}
+#hnav button i{font-style:normal;font-size:24px;line-height:26px}
+#hnav button svg{width:24px;height:24px}
+#hnav button .av{margin:0}
+#hnav button:active{opacity:.6}
 </style>
 </head>
 <body>
 <div id="splash"><div class="sp-in"><div id="spLogo"></div><div id="spT"></div><div class="sp-s">Keep your hand low. Declare first.</div></div></div>
 
 <section id="home" class="screen on">
-  <button class="ghost fsb abs" data-fs></button>
   <div class="col">
     <div id="hlogo"></div>
     <h1>LEAST SCORE</h1>
@@ -381,14 +392,20 @@ body[data-theme=joker]{--pg:#130b1b;--tbl:radial-gradient(circle at 15% 20%,#5ac
     <div class="memo">In the Loving Memories of Ashwani K. Gupta and Associates</div>
     <input id="name" placeholder="Your name" maxlength="14" autocomplete="off">
     <button class="btn" id="bOff">Play offline vs bots</button>
-    <button class="btn" id="bNew">Create online room</button>
-    <div class="row"><input id="code" placeholder="Room code" maxlength="7" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase"><button class="ghost" id="bJoin" style="min-width:96px">Join</button></div>
-    <button class="ghost" id="bWatch">Watch a room (spectate)</button>
-    <button class="ghost" id="bThemes">🎨 Themes (all free)</button>
-    <button class="ghost" id="bStats">My profile</button>
-    <button class="ghost" id="bHow">How to play</button>
+    <button class="btn" id="bFriends">👥 Play with friends</button>
+    <div id="fpanel">
+      <button class="ghost" id="bNew">Create a room</button>
+      <div class="row"><input id="code" placeholder="Room code" maxlength="7" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase"><button class="ghost" id="bJoin" style="min-width:96px">Join</button></div>
+      <button class="ghost" id="bWatch">Watch a room (spectate)</button>
+    </div>
     <div id="hstatus"></div>
   </div>
+  <nav id="hnav">
+    <button id="bThemes"><i>🎨</i><span>Themes</span></button>
+    <button id="bStats"></button>
+    <button id="bHow"><i>❓</i><span>Rules</span></button>
+    <button data-fs="nav"></button>
+  </nav>
 </section>
 
 <section id="lobby" class="screen">
@@ -1341,7 +1358,7 @@ function applyLook(){
   let bk=store.get("ls_back","auto");if(["akg","crimson","emerald","gold","black","diwali","christmas","holi","tiranga"].includes(bk)){bk="prism";store.set("ls_back",bk)}b.dataset.back=bk==="auto"?(th.back||"prism"):bk;
   SUITS=th.su||SUITS0;RANKS=RANKS0.map((x,i)=>(th.rk&&th.rk[i])||x);
   $("#home h1").textContent=L("title");$("#home .sub").textContent=L("sub");
-  const hb=(th.s&&th.s.hb)||["Play offline vs bots","Create online room"];$("#bOff").textContent=hb[0];$("#bNew").textContent=hb[1];
+  const hb=(th.s&&th.s.hb)||["Play offline vs bots","Create online room"];$("#bOff").textContent=hb[0];$("#bNew").textContent="Create a room";
   $("#lStart").textContent=L("st");$("#lBot").textContent=L("bot");$("#declare").textContent=L("dec");
   document.querySelectorAll("#reacts button").forEach((e,i)=>e.textContent=L("re")[i]);
   document.querySelector("meta[name=theme-color]").content=th.tc||"#ffffff";
@@ -1393,7 +1410,7 @@ function avHtml(av,sz,src){
   const m=/^e:([^:]+):(\d)$/.exec(av);if(!m)return'<span class="av" style="'+st+'"></span>';
   const c=AV_COLS[+m[2]];return'<span class="av" style="'+st+';background:linear-gradient(135deg,'+c[0]+','+c[1]+')">'+esc(m[1])+'</span>';
 }
-function refreshHomeAv(){const b=$("#bStats");if(b)b.innerHTML=avHtml(myAv(),24,store.get("ls_avbig","")&&myAv()[0]==="u"?store.get("ls_avbig",""):"")+"My profile"}
+function refreshHomeAv(){const b=$("#bStats");if(b)b.innerHTML=avHtml(myAv(),24,store.get("ls_avbig","")&&myAv()[0]==="u"?store.get("ls_avbig",""):"")+"<span>Profile</span>"}
 
 /* ---- profile screen (photo + stats) and photo picker */
 let PEND=null,PTAG=null;
@@ -1447,7 +1464,7 @@ $("#bThemes").onclick=showThemes;
 $("#bHow").onclick=()=>openBox(RULES);
 $("#bStats").onclick=showProfile;
 $("#bWatch").onclick=()=>startJoin(true);
-$("#bOff").onclick=startOffline;$("#bNew").onclick=startHost;$("#bJoin").onclick=()=>startJoin(false);
+$("#bOff").onclick=startOffline;$("#bNew").onclick=startHost;$("#bFriends").onclick=()=>$("#fpanel").classList.toggle("on");$("#bJoin").onclick=()=>startJoin(false);
 $("#code").addEventListener("keydown",e=>{if(e.key==="Enter")startJoin()});
 $("#lLeave").onclick=goHome;
 $("#tLeave").onclick=()=>{if(!V||V.phase!=="turn"||confirm("Leave the game?"))goHome()};
@@ -1464,7 +1481,7 @@ $("#tSnd").onclick=()=>{soundOn=!soundOn;store.set("ls_snd",soundOn?"1":"0");upd
 document.querySelectorAll("#reacts button").forEach(b=>b.onclick=()=>{if(S){S.send({t:"react",e:b.textContent});buzz(8)}});
 $("#name").value=store.get("ls_name","");
 applyLook();
-if(location.hash.length>1)$("#code").value=location.hash.slice(1).toUpperCase().slice(0,7);
+if(location.hash.length>1){$("#code").value=location.hash.slice(1).toUpperCase().slice(0,7);$("#fpanel").classList.add("on")}
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 /* ---- fullscreen toggle ---- */
@@ -1478,6 +1495,7 @@ function setFullBtn(){
   document.querySelectorAll("[data-fs]").forEach(b=>{
     b.style.display=show?"":"none";
     if(b.tagName==="A")b.textContent=f?"Exit full screen":"Full screen";
+    else if(b.dataset.fs==="nav")b.innerHTML=(f?ICO_EXIT:ICO_ENTER)+"<span>"+(f?"Exit":"Fullscreen")+"</span>";
     else{b.innerHTML=f?ICO_EXIT:ICO_ENTER;b.setAttribute("aria-label",f?"Exit full screen":"Full screen")}
   });
 }
