@@ -1482,16 +1482,15 @@ document.querySelectorAll("#reacts button").forEach(b=>b.onclick=()=>{if(S){S.se
 $("#name").value=store.get("ls_name","");
 applyLook();
 if(location.hash.length>1){$("#code").value=location.hash.slice(1).toUpperCase().slice(0,7);$("#fpanel").classList.add("on")}
-if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
 
 /* ---- fullscreen toggle ---- */
 function isFull(){return!!(document.fullscreenElement||document.webkitFullscreenElement)}
 const FS_OK=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
-const STANDALONE=matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||!!navigator.standalone;
 const ICO_ENTER='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 const ICO_EXIT='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
 function setFullBtn(){
-  const f=isFull(),show=FS_OK&&!STANDALONE;
+  const f=isFull(),show=true;
   document.querySelectorAll("[data-fs]").forEach(b=>{
     b.style.display=show?"":"none";
     if(b.tagName==="A")b.textContent=f?"Exit full screen":"Full screen";
@@ -1503,7 +1502,8 @@ function toggleFullscreen(){
   const el=document.documentElement;
   if(!isFull()){
     const req=el.requestFullscreen||el.webkitRequestFullscreen;
-    if(req)Promise.resolve(req.call(el)).catch(()=>toast("Couldn't enter full screen"));
+    if(!req){toast("This browser doesn't allow full screen. Use the browser menu instead");return}
+    Promise.resolve(req.call(el)).catch(()=>toast("Couldn't enter full screen"));
   }else{
     const ex=document.exitFullscreen||document.webkitExitFullscreen;
     ex&&ex.call(document);
