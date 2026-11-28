@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><defs>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#f5c451"/><stop offset=".6" stop-color="#b9831f"/><stop offset=".82" stop-color="#ffe08a"/><stop offset="1" stop-color="#c98f2a"/></linearGradient>
+<linearGradient id="navy" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#31437a"/><stop offset=".45" stop-color="#141d45"/><stop offset="1" stop-color="#070b1f"/></linearGradient>
+<linearGradient id="ivory" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d7ddee"/></linearGradient>
+<linearGradient id="ruby" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6f86"/><stop offset=".5" stop-color="#cd2c4d"/><stop offset="1" stop-color="#7c0f2b"/></linearGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="halo"><stop offset="0" stop-color="#ffc857" stop-opacity=".5"/><stop offset=".55" stop-color="#ff8a1f" stop-opacity=".16"/><stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/></radialGradient>
+<clipPath id="face"><rect x="66" y="50" width="68" height="100" rx="9"/></clipPath>
+</defs><style>
+.stack,.fl,.fr,.mid,.halo,.ring,.orbit,.tw,.sheen,.ink{transform-origin:100px 100px}
+.fl{transform-origin:100px 168px;transform:rotate(-19deg)}
+.fr{transform-origin:100px 168px;transform:rotate(19deg)}
+.sheen{transform:translateX(-80px)}
+.tw{transform-origin:0 0}
+</style><defs><radialGradient id="bg" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#2b4a86"/><stop offset="1" stop-color="#08112a"/></radialGradient></defs><rect width="200" height="200" rx="44" fill="url(#bg)"/><circle cx="100" cy="100" r="80" fill="url(#halo)"/><g transform="translate(100 100) scale(1.4) translate(-100 -102)"><g class="stack">
+<g class="fl"><rect x="66" y="52" width="68" height="96" rx="9" fill="url(#ivory)" stroke="url(#gold)" stroke-width="1.6"/>
+<path d="M0-9C3-5 9-2 9 3C9 7 4 9 1.2 5.5C1.4 7.6 2.4 9 3.6 10H-3.6C-2.4 9-1.4 7.6-1.2 5.5C-4 9-9 7-9 3C-9-2-3-5 0-9Z" transform="translate(79 69) scale(.82)" fill="#10162f"/></g>
+<g class="fr"><rect x="66" y="52" width="68" height="96" rx="9" fill="url(#ruby)" stroke="url(#gold)" stroke-width="1.6"/>
+<path d="M0-9L7 0L0 9L-7 0Z" transform="translate(121 69) scale(.82)" fill="#ffe9ee"/></g>
+<g class="mid">
+<rect x="66" y="53" width="68" height="100" rx="9" fill="#000" opacity=".3"/>
+<rect x="66" y="50" width="68" height="100" rx="9" fill="url(#navy)" stroke="url(#gold)" stroke-width="3"/>
+<rect x="71.5" y="55.5" width="57" height="89" rx="5.5" fill="none" stroke="url(#gold)" stroke-width=".8" opacity=".75"/>
+<path d="M100 60.5L105 68L100 75.5L95 68Z" fill="url(#gold)"/>
+<path d="M100 132L103.4 137L100 142L96.6 137Z" fill="url(#gold)"/>
+<g class="ink" stroke="#070b1f" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" fill="url(#gold)"><path d="M108.69 105.29 106.06 117H76.46V116.43H77.2Q78.69 116.43 79.74 115.37Q80.8 114.31 80.86 112.83V81.17Q80.8 79.69 79.74 78.63Q78.69 77.57 77.2 77.57H76.46V77H93.83V77.57H93.09Q91.6 77.57 90.54 78.63Q89.49 79.69 89.43 81.17V114.54H96.91Q99.77 114.54 101.94 113.43Q104.11 112.31 105.66 110.23Q107.2 108.14 108.11 105.29Z"/><path d="M110.92 87Q111.91 87 113.36 87.1Q114.82 87.2 116.41 87.35Q116.95 87.45 117.44 87.49H120.76L120.71 88.09Q120.71 88.09 120.71 88.09L120.11 94.76H119.62Q119.62 92.19 117.72 90.63Q115.81 89.08 112.65 89.08Q109.78 89.08 108.02 90.46Q106.27 91.85 106.17 93.82Q106.12 95.31 107.11 96.4Q108.1 97.48 109.63 98.42L119.08 104.55Q121.35 105.84 122.51 107.92Q123.67 109.99 123.53 112.76Q123.28 117.61 119.82 120.3Q116.36 123 110.42 123Q108.25 123 106.19 122.63Q104.14 122.26 102.56 121.59Q100.98 120.92 100.04 119.98Q99.64 118.9 99.69 117.36Q99.74 115.83 100.16 114.25Q100.58 112.66 101.22 111.63H101.67Q101.47 114.15 102.58 116.3Q103.7 118.45 105.85 119.71Q108 120.97 110.97 120.92Q114.23 120.87 116.01 119.27Q117.79 117.66 117.79 115.38Q117.79 113.85 116.88 112.62Q115.96 111.38 113.88 110.24L105.23 104.51Q102.61 103.02 101.42 100.7Q100.24 98.37 100.48 95.65Q100.73 93.08 102.02 91.13Q103.3 89.18 105.55 88.09Q107.8 87 110.92 87Z"/></g>
+<g clip-path="url(#face)"><g class="sheen"><path d="M66 40H88L70 160H48Z" fill="url(#sheen)"/></g></g>
+</g>
+</g></g></svg>
