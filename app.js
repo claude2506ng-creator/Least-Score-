@@ -544,6 +544,62 @@ class RemoteSession{
   close(){clearInterval(this.rt);clearInterval(this.wd);clearInterval(this.pg);this.net.up({t:"left",cid:this.me});setTimeout(()=>this.net.close(),400)}
 }
 
+/* ============================================================ own game server (WebSocket): no host phone, no host hand-over */
+/* Put your server address here after deploying it (see server/README). Leave "" to use the free public servers instead. */
+const WS_URL=window.LS_WS||"https://least-score.ngleastscore.workers.dev";
+function wsProbe(){
+  return new Promise(res=>{
+    if(!WS_URL)return res(false);
+    let done=false,ws;const fin=v=>{if(!done){done=true;try{ws.close()}catch(e){}res(v)}};
+    try{ws=new WebSocket(WS_URL+"/room/PROBE0")}catch(e){return res(false)}
+    ws.onopen=()=>fin(true);ws.onerror=()=>fin(false);ws.onclose=()=>fin(false);setTimeout(()=>fin(false),5000);
+  });
+}
+class ServerSession{
+  constructor(name,code,cid,spec=false,create=false){
+    this.name=name;this.code=code;this.me=cid;this.spec=spec;this.create=create;
+    this.got=false;this.view=null;this.ws=null;this.closed=false;this.live=false;this.fails=0;this.lastRx=Date.now();this.rt=null;
+    this.pg=setInterval(()=>{
+      if(this.live){this.raw({t:"ping"});if(Date.now()-this.lastRx>15000){try{this.ws.close()}catch(e){}}}
+    },5000);
+  }
+  start(){this.open()}
+  open(){
+    if(this.closed)return;
+    clearTimeout(this.rt);
+    let ws;try{ws=this.ws=new WebSocket(WS_URL+"/room/"+this.code)}catch(e){this.lost();return}
+    ws.onopen=()=>{if(this.ws!==ws)return;this.live=true;this.lastRx=Date.now();this.join()};
+    ws.onmessage=ev=>{
+      if(this.ws!==ws)return;this.lastRx=Date.now();
+      let m;try{m=JSON.parse(ev.data)}catch(e){return}
+      if(m.type==="state"){this.fails=0;this.got=true;this.create=false;this.view=m.view;ui.onView(m.view)}
+      else if(m.type==="event")ui.onEvent(m);
+      else if(m.type==="reject"){this.closed=true;ui.onNet("fail:"+m.text)}
+    };
+    ws.onclose=()=>{if(this.ws!==ws)return;this.live=false;this.lost()};
+    ws.onerror=()=>{};
+  }
+  lost(){
+    if(this.closed)return;
+    if(!this.got&&++this.fails>=3){this.closed=true;ui.onNet("fail:Could not reach the game server. Check your internet.");return}
+    ui.onNet("lost");
+    this.rt=setTimeout(()=>this.open(),Math.min(500*(this.fails||1),2500));
+  }
+  raw(o){try{if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(Object.assign({},o,{cid:this.me})))}catch(e){}}
+  join(){this.raw({t:"join",name:this.name,spec:this.spec,av:myAv(),create:this.create})}
+  send(m){this.raw(m)}
+  nudge(){
+    if(this.closed)return;
+    if(this.live)this.join();
+    else if(!this.ws||this.ws.readyState>1)this.open();
+  }
+  close(){
+    this.closed=true;clearInterval(this.pg);clearTimeout(this.rt);
+    this.raw({t:"left"});
+    const ws=this.ws;setTimeout(()=>{try{ws&&ws.close()}catch(e){}},250);
+  }
+}
+
 function becomeHost(m){
   const old=S;if(!old||!old.net||old instanceof HostSession)return;
   const code=old.net.code,cid=old.me;
@@ -644,6 +700,12 @@ function startOffline(){
 }
 async function startHost(){
   const st=$("#hstatus");st.textContent="Finding a game server…";
+  if(WS_URL&&await wsProbe()){
+    const code="S"+Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>CODE_ALPHA[b%CODE_ALPHA.length]).join("");
+    let cid=hex(crypto.getRandomValues(new Uint8Array(6)));store.set("ls_cid_"+code,cid);
+    const s=new ServerSession(getName(),code,cid,false,true);attach(s);connecting=true;
+    setTimeout(()=>{if(connecting&&S===s)netFail("Could not reach the game server. Check your internet.")},12000);s.start();return;
+  }
   try{await loadMqtt()}catch(e){st.textContent=e.message;return}
   const idx=await pickBroker();
   if(idx===null){st.textContent="Could not reach any game server. Check your internet.";return}
@@ -654,8 +716,14 @@ async function startHost(){
 async function startJoin(spec){
   const st=$("#hstatus");
   const code=$("#code").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
-  if(code.length!==6||!"HEM".includes(code[0])){st.textContent="Enter the 6-character room code";return}
+  if(code.length!==6||!"HEMS".includes(code[0])){st.textContent="Enter the 6-character room code";return}
   st.textContent=(spec===true?"Joining as a spectator: ":"Joining room ")+code+"…";
+  if(code[0]==="S"){
+    if(!WS_URL){st.textContent="This room needs the game server, which this version is not set up for";return}
+    let cid=store.get("ls_cid_"+code,"");if(!cid){cid=hex(crypto.getRandomValues(new Uint8Array(6)));store.set("ls_cid_"+code,cid)}
+    const s=new ServerSession(getName(),code,cid,spec===true,false);attach(s);connecting=true;
+    setTimeout(()=>{if(connecting&&S===s)netFail("Could not reach the game server. Check your internet.")},20000);s.start();return;
+  }
   try{await loadMqtt()}catch(e){st.textContent=e.message;return}
   let cid=store.get("ls_cid_"+code,"");if(!cid){cid=hex(crypto.getRandomValues(new Uint8Array(6)));store.set("ls_cid_"+code,cid)}
   const s=new RemoteSession(getName(),code,cid,spec===true);attach(s);connecting=true;
@@ -678,7 +746,7 @@ function renderLobby(v){
   $("#lStart").disabled=v.players.length<2;
 }
 document.addEventListener("click",e=>{
-  const k=e.target.closest("[data-kick]");if(k&&S){S.send({t:"kick",id:k.dataset.kick});return}
+  const k=e.target.closest("[data-kick]");if(k&&S){openKick(k.dataset.kick);return}
   const mb=e.target.closest("#settings button[data-mode]");
   if(mb&&S&&V){S.send({t:"settings",s:Object.assign({},V.settings,{mode:mb.dataset.mode})});snd("click");return}
   const b=e.target.closest("#settings button[data-k]");
@@ -1310,7 +1378,7 @@ if(document.fonts)document.fonts.ready.then(fitTitle);
 document.body.classList.add("athome");
 /* a shared room link (…#CODE) opens the join sheet with the code filled in */
 if(location.hash.length>1){$("#code").value=location.hash.slice(1).toUpperCase().slice(0,7);openFriends()}
-if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
 
 /* ============================================================ room QR code + in-app scanner */
 const libs={};
@@ -1326,7 +1394,7 @@ const roomUrl=code=>location.href.split("#")[0]+"#"+code;
 function parseRoom(text){
   let t=String(text||"").trim();const i=t.lastIndexOf("#");if(i>=0)t=t.slice(i+1);
   t=t.toUpperCase();
-  return t.length===6&&"HEM".includes(t[0])&&[...t.slice(1)].every(c=>CODE_ALPHA.includes(c))?t:"";
+  return t.length===6&&"HEMS".includes(t[0])&&[...t.slice(1)].every(c=>CODE_ALPHA.includes(c))?t:"";
 }
 /* ---- show the QR for this room */
 async function showQr(code){
