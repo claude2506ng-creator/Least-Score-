@@ -546,7 +546,7 @@ class RemoteSession{
 
 /* ============================================================ own game server (WebSocket): no host phone, no host hand-over */
 /* Put your server address here after deploying it (see server/README). Leave "" to use the free public servers instead. */
-const WS_URL=window.LS_WS||"https://least-score.ngleastscore.workers.dev";
+const WS_URL=window.LS_WS||"wss://least-score.ngleastscore.workers.dev";
 function wsProbe(){
   return new Promise(res=>{
     if(!WS_URL)return res(false);
@@ -558,9 +558,12 @@ function wsProbe(){
 class ServerSession{
   constructor(name,code,cid,spec=false,create=false){
     this.name=name;this.code=code;this.me=cid;this.spec=spec;this.create=create;
-    this.got=false;this.view=null;this.ws=null;this.closed=false;this.live=false;this.fails=0;this.lastRx=Date.now();this.rt=null;
+    this.got=false;this.view=null;this.ws=null;this.closed=false;this.live=false;this.fails=0;this.retry=0;this.lastRx=Date.now();this.rt=null;this.lt=null;this.pt=null;
     this.pg=setInterval(()=>{
-      if(this.live){this.raw({t:"ping"});if(Date.now()-this.lastRx>15000){try{this.ws.close()}catch(e){}}}
+      if(!this.live)return;
+      this.raw({t:"ping"});
+      /* nothing heard for a long time while the screen is on: the connection is dead, replace it */
+      if(!document.hidden&&Date.now()-this.lastRx>20000)this.reconnectNow();
     },5000);
   }
   start(){this.open()}
@@ -568,11 +571,11 @@ class ServerSession{
     if(this.closed)return;
     clearTimeout(this.rt);
     let ws;try{ws=this.ws=new WebSocket(WS_URL+"/room/"+this.code)}catch(e){this.lost();return}
-    ws.onopen=()=>{if(this.ws!==ws)return;this.live=true;this.lastRx=Date.now();this.join()};
+    ws.onopen=()=>{if(this.ws!==ws)return;this.live=true;this.retry=0;this.lastRx=Date.now();this.join()};
     ws.onmessage=ev=>{
       if(this.ws!==ws)return;this.lastRx=Date.now();
       let m;try{m=JSON.parse(ev.data)}catch(e){return}
-      if(m.type==="state"){this.fails=0;this.got=true;this.create=false;this.view=m.view;ui.onView(m.view)}
+      if(m.type==="state"){clearTimeout(this.lt);this.fails=0;this.got=true;this.create=false;this.view=m.view;ui.onView(m.view)}
       else if(m.type==="event")ui.onEvent(m);
       else if(m.type==="reject"){this.closed=true;ui.onNet("fail:"+m.text)}
     };
@@ -582,19 +585,30 @@ class ServerSession{
   lost(){
     if(this.closed)return;
     if(!this.got&&++this.fails>=3){this.closed=true;ui.onNet("fail:Could not reach the game server. Check your internet.");return}
-    ui.onNet("lost");
-    this.rt=setTimeout(()=>this.open(),Math.min(500*(this.fails||1),2500));
+    /* reconnect straight away, and only tell the player if it takes more than a few seconds */
+    clearTimeout(this.lt);this.lt=setTimeout(()=>{if(!this.live&&!this.closed)ui.onNet("lost")},3500);
+    const d=this.retry++===0?120:Math.min(400*this.retry,2500);
+    clearTimeout(this.rt);this.rt=setTimeout(()=>this.open(),d);
+  }
+  reconnectNow(){
+    if(this.closed)return;
+    const old=this.ws;this.ws=null;this.live=false;try{old&&old.close()}catch(e){}
+    this.retry=0;clearTimeout(this.rt);this.open();
   }
   raw(o){try{if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(Object.assign({},o,{cid:this.me})))}catch(e){}}
   join(){this.raw({t:"join",name:this.name,spec:this.spec,av:myAv(),create:this.create})}
   send(m){this.raw(m)}
   nudge(){
+    /* the player came back to the app (or the network returned): check the connection now instead of waiting */
     if(this.closed)return;
-    if(this.live)this.join();
-    else if(!this.ws||this.ws.readyState>1)this.open();
+    if(!this.ws||this.ws.readyState>1){this.reconnectNow();return}
+    if(this.live){
+      const t=this.lastRx;this.join();this.raw({t:"ping"});
+      clearTimeout(this.pt);this.pt=setTimeout(()=>{if(this.lastRx===t)this.reconnectNow()},1800);
+    }
   }
   close(){
-    this.closed=true;clearInterval(this.pg);clearTimeout(this.rt);
+    this.closed=true;clearInterval(this.pg);clearTimeout(this.rt);clearTimeout(this.lt);clearTimeout(this.pt);
     this.raw({t:"left"});
     const ws=this.ws;setTimeout(()=>{try{ws&&ws.close()}catch(e){}},250);
   }
@@ -1126,6 +1140,7 @@ const ui={onView,onEvent,onNet};
   requestAnimationFrame(f);
 })();
 document.addEventListener("visibilitychange",()=>{document.body.classList.toggle("hid",document.hidden);if(!document.hidden&&S&&S.nudge)S.nudge()});
+window.addEventListener("online",()=>{if(S&&S.nudge)S.nudge()});window.addEventListener("pageshow",()=>{if(S&&S.nudge)S.nudge()});
 
 /* ---- stats, rewards (kept on this device) */
 const pat=(a,b,base)=>{const svg='<svg xmlns="http://www.w3.org/2000/svg" width="130" height="130"><text x="10" y="42" font-size="26" opacity=".055">'+a+'</text><text x="72" y="108" font-size="26" opacity=".055">'+b+'</text></svg>';return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'") 0 0/130px 130px,'+base};
