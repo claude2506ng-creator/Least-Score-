@@ -14,6 +14,7 @@ A card game for 2 to 8 players that runs in the browser. Plain HTML, CSS and Jav
 
 ## Features
 
+- Fits narrow, wide, short, tall and landscape screens, including foldables and tablets
 - Play offline against bots
 - Online rooms with a 6-character code, spectators, and automatic host takeover
 - Two game types: Least Score and Knockout

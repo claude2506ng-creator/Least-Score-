@@ -420,3 +420,231 @@ body.athome #fsBtn::before{content:"⛶";font-size:16px}
 @media(display-mode:standalone){#fsBtn{display:none}}
 @media(max-height:640px){#home .logo{width:96px}#home .col{gap:8px;padding-top:10px;padding-bottom:10px}#home .col .btn{min-height:48px;margin-top:2px}#home .memo{margin-bottom:2px}}
 @media(prefers-reduced-motion:reduce){.spark,.fbox{animation:none}}
+
+/* =====================================================================
+   FITS ANY SCREEN: narrow, wide, short, tall, landscape, notches
+   ===================================================================== */
+:root{--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+#home{padding-left:var(--sl);padding-right:var(--sr)}
+#lobby{padding:calc(14px + var(--st)) calc(16px + var(--sr)) 0 calc(16px + var(--sl))}
+#table{padding:var(--st) calc(12px + var(--sr)) calc(16px + var(--sb)) calc(12px + var(--sl))}
+.fbox{padding-left:calc(18px + var(--sl));padding-right:calc(18px + var(--sr))}
+#rules{padding:12px}#rules .box{width:100%;max-height:calc(100dvh - 24px - var(--st) - var(--sb))}
+#kp .kbox{max-height:calc(100dvh - 24px);overflow-y:auto}
+
+/* home groups */
+#home .brand,#home .play{display:flex;flex-direction:column;gap:12px;min-width:0}
+#home input{min-width:0}
+
+/* full-screen button: small icon, inside the top bar */
+#fsBtn{width:34px;height:34px;flex:0 0 34px;padding:0;font-size:16px;line-height:1}
+body.athome #fsBtn{font-size:16px}
+body.athome #fsBtn::before{content:none}
+#head #fsBtn,#lobby .top #fsBtn{position:static;margin-left:auto;align-self:center}
+#lobby .top #fsBtn{margin-left:0}
+#lhead{margin-left:auto;text-align:right}
+
+/* lobby */
+#lobby>*{flex-shrink:0}
+#lcode{font-size:clamp(28px,10.5vw,38px)}
+#lobby .set{flex-wrap:wrap;gap:6px 10px}
+#lobby .set .step,#lobby .set .seg{margin-left:auto}
+#lobby .plist .p{gap:8px}
+#lfoot{position:sticky;bottom:0;z-index:2;margin:auto -4px 0;padding:10px 4px calc(12px + var(--sb));background:linear-gradient(transparent,var(--pg,#fff) 38%)}
+
+/* game table: one readable column, centred on wide screens */
+#table>*{width:100%;max-width:720px;margin-left:auto;margin-right:auto}
+#head{gap:4px 12px;padding:8px 0 2px;font-size:14px;align-items:center}
+#head b{font-size:clamp(18px,5.6vw,24px)}
+#links{gap:20px}
+#reveal{overflow-x:auto}
+.rv td{font-size:clamp(13px,4.2vw,17px)}
+.rv td.r{width:auto;padding-left:6px;white-space:nowrap}
+
+/* scoreboard: every column visible, sized to the space it has */
+#board{container-type:inline-size}
+#board .pn{display:inline-block;vertical-align:middle;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#board td:nth-child(3):not([colspan]){white-space:normal}
+#board td .rc{white-space:nowrap}
+@container (max-width:520px){
+  #board table{font-size:13px}
+  #board th,#board td{padding:7px 3px}
+  #board th{font-size:11px}
+  #board .pn{max-width:18cqw}
+  #board .av{width:20px!important;height:20px!important;font-size:11px!important;margin-right:3px}
+}
+@container (max-width:300px){
+  #board table{font-size:11px}
+  #board th,#board td{padding:6px 1px}
+  #board th{font-size:9px}
+  #board .av{display:none}
+  #board .pn{max-width:20cqw}
+  #board .stb{min-width:20px;padding:1px 4px;font-size:10px}
+}
+
+@container (max-width:230px){
+  #board table{font-size:10px}
+  #board th{font-size:8px}
+  #board th,#board td{padding:5px 0}
+  #board .pn{max-width:17cqw}
+  #board .stb{min-width:16px;padding:0 2px;font-size:9px}
+}
+
+/* long names never push the lobby row apart */
+#lobby .plist .p>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the Naruto moon stays on the home screen, so it never sits behind game text */
+body[data-theme=naruto] #table,body[data-theme=naruto] #lobby{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 90' preserveAspectRatio='none'%3E%3Cpath d='M0 90V55l40-14 30 20 45-30 40 25 35-18 50 30 40-22 50 28 40-24 30 12v28z' fill='%23050c1d'/%3E%3C/svg%3E") bottom/100% 90px no-repeat,linear-gradient(#0a1630,#1b3a6e 70%,#e8741a 135%)}
+
+/* round results on narrow screens: name and points on top, cards on their own line */
+@media(max-width:520px) and (orientation:portrait){
+  .rv,.rv tbody{display:block}
+  .rv tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:12px;padding:5px 0;border-bottom:1px solid rgba(128,128,128,.3)}
+  .rv td{padding:1px 0}
+  .rv td:first-child{grid-column:1;grid-row:1;width:auto;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rv td:nth-child(2){grid-column:1/-1;grid-row:2}
+  .rv td:nth-child(3){grid-column:2;grid-row:1}
+  .rv td:nth-child(4){grid-column:3;grid-row:1;min-width:40px}
+}
+
+/* deck + pile */
+#pile{flex-wrap:nowrap}
+#pile .card{margin-left:var(--pm,calc(var(--w)*-.12))!important}
+#pile .card:first-child{margin-left:0!important}
+#felt{gap:clamp(8px,3.5vw,22px);margin:8px 0}
+#felt>div{padding:12px clamp(8px,3.5vw,20px)!important;min-height:calc(var(--cw,60px)*1.4 + 66px)!important}
+#deckBox{min-width:clamp(84px,27vw,120px)}
+#felt .ptitle{margin-bottom:8px;white-space:nowrap}
+#felt .lbl{margin-top:8px;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+#actions{padding:6px 0}
+#actions .btn{white-space:nowrap}
+/* brighter red suits in round results on dark themes */
+body:not([data-theme=classic]) #reveal .rc.red{color:#ff8797}
+#info{min-width:0}
+
+/* popups and pickers on small screens */
+.pgrid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
+.ptile{min-width:0}
+.ptile .av{width:100%!important;max-width:58px;height:auto!important;aspect-ratio:1}
+.epal{grid-template-columns:repeat(auto-fill,minmax(34px,1fr))}
+#call{padding:0 12px;font-size:clamp(24px,min(9vw,12vh),50px)}
+#banner{font-size:clamp(34px,min(15vw,18vh),80px)}
+
+/* narrow phones (folded phones, very small screens) */
+@media(max-width:340px){
+  #home .col{padding-left:12px;padding-right:12px}
+  #home .col .btn{font-size:15px;padding-left:8px;padding-right:8px}
+  #rules .box{padding:14px}
+  #links{font-size:14px}#status{font-size:14px}
+  #actions .btn{padding:10px 12px;font-size:14px}
+  #felt .ptitle{font-size:10px;letter-spacing:.06em}
+  .pfg{gap:5px}.pfs b{font-size:17px}
+  #reacts{gap:2px}
+}
+/* short phones */
+@media(max-height:740px){
+  #head{padding-top:4px}
+  #links{padding:2px 0;font-size:14px}
+  #status{padding:3px 0;font-size:14px;min-height:0}
+  #felt{margin:4px 0}
+  #felt>div{padding-top:6px!important;padding-bottom:6px!important;min-height:0!important}
+  #felt .ptitle{margin-bottom:4px}
+  #felt .lbl{margin-top:4px;font-size:12px;min-height:15px}
+  #tbar{margin-top:0;margin-bottom:0}
+  #actions{padding:3px 0;row-gap:2px}
+  #actions .btn{padding:8px 14px;font-size:14px}
+  #info{font-size:12px}
+  #reacts button{font-size:19px;padding:2px 5px}
+}
+/* very short portrait */
+@media(max-height:580px) and (orientation:portrait){
+  #home .logo{width:80px}
+  #home h1{font-size:34px}
+  #home .col,#home .brand,#home .play{gap:6px}
+  #home .col{padding-top:6px;padding-bottom:6px}
+  #home .sub{font-size:13px;margin:-4px 0 0}
+  #home .memo{font-size:12px;padding:4px 8px;margin:0}
+  #home input{padding:8px 12px}
+  #home .col .btn{min-height:42px;padding-top:8px;padding-bottom:8px}
+  #hnav button{min-height:46px}#hnav .ni{height:26px;font-size:21px}#hnav .ni .av{width:26px!important;height:26px!important}
+  #head{font-size:12px;line-height:1.2}#head b{font-size:17px}
+  #head #fsBtn{width:28px;height:28px;flex-basis:28px;font-size:13px}
+  #status{line-height:1.2}
+  #felt .ptitle,#felt .lbl{font-size:10px}
+}
+/* short screens: theme tags scroll sideways so the photo grid and buttons stay reachable */
+@media(max-height:580px) and (orientation:portrait){
+  .pchips{flex-wrap:nowrap;overflow-x:auto;max-height:none}.pchip{flex:none}
+  .pgrid{max-height:26dvh}
+}
+/* landscape phones: use the width instead of the height */
+@media(orientation:landscape) and (max-height:560px){
+  /* home */
+  #home .col{flex-direction:row;align-items:center;max-width:900px;gap:24px;padding:8px 20px}
+  #home .brand,#home .play{flex:1 1 0;gap:8px}
+  #home .logo{width:clamp(70px,22vh,112px);margin:0 auto -2px}
+  #home h1{font-size:clamp(28px,5.4vw,46px)}
+  #home .sub{margin:-4px 0 0;font-size:13px}
+  #home .memo{margin:0;font-size:12px;padding:5px 8px}
+  #home input{padding:9px 14px}
+  #home .col .btn{min-height:46px;margin-top:0;padding-top:8px;padding-bottom:8px}
+  .spark{display:none}
+  #hnav button{flex-direction:row;justify-content:center;gap:8px;min-height:38px;padding:0}
+  #hnav{padding:3px 0 calc(3px + var(--sb))}
+  #hnav .ni{height:26px;font-size:20px}#hnav .ni .av{width:24px!important;height:24px!important;font-size:13px!important}
+  /* friends sheet */
+  .fbox{max-width:640px;max-height:96dvh;gap:8px;padding-top:8px;padding-bottom:10px}
+  .fbox .btn{min-height:42px;padding-top:8px;padding-bottom:8px}
+  .fbox input,.fbox .ghost{padding-top:8px;padding-bottom:8px}
+  .fbox .grab{display:none}
+  /* lobby: two columns */
+  #lobby.on{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr;gap:10px;align-content:start}
+  #lobby .top,#lfoot{grid-column:1/-1}
+  #lcodeBox{grid-column:1;grid-row:2}
+  #lPlayers{grid-column:1;grid-row:3;align-self:start}
+  #lRules{grid-column:2;grid-row:2/span 3;align-self:start}
+  #lfoot{grid-row:5;align-self:end;margin:0 -4px;padding-top:8px;background:var(--pg,#fff)}
+  /* game table: cards on the left, scores on the right */
+  #table.on{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);grid-template-rows:repeat(4,max-content) 1fr;column-gap:14px;align-content:start}
+  #table>*{max-width:none}
+  #head{grid-column:1;grid-row:1;padding:4px 0 0;font-size:12px;line-height:1.2;gap:2px 10px}
+  #head b{font-size:17px}
+  #head #fsBtn{width:28px;height:28px;flex-basis:28px;font-size:13px}
+  #links{grid-column:2;grid-row:1;align-self:center;justify-content:flex-end}
+  #status{grid-column:1;grid-row:2;line-height:1.2;padding:1px 0}
+  #reveal{grid-column:1;grid-row:3}
+  #play{grid-column:1;grid-row:4}
+  #board{grid-column:2;grid-row:2/span 4;margin-top:4px;align-self:start}
+  #foot{grid-column:1;grid-row:5}
+  #felt{margin:2px 0}
+  #felt .ptitle{font-size:10px;margin-bottom:2px}
+  #felt .lbl{font-size:11px;margin-top:2px;min-height:13px}
+  #felt>div{padding-top:4px!important;padding-bottom:4px!important}
+  #actions{flex-wrap:nowrap;gap:8px;padding:2px 0}
+  #reacts{flex:0 1 auto;gap:0;justify-content:flex-start}
+  #reacts button{font-size:18px;padding:2px 3px}
+  #actions .btn{padding:7px 12px}
+  #info{flex:1 0 auto;font-size:11px}
+  .hcard.sel{transform:translateY(-14px)}
+  /* popups and win screen */
+  .pchips{flex-wrap:nowrap;overflow-x:auto;max-height:none}
+  .pchip{flex:none}
+  .pgrid{max-height:none}
+  .epal{max-height:120px}
+  .cele{top:8%}.cele div{font-size:min(72px,20vh)}.cele.lose div{font-size:min(150px,40vh)}
+  .fp{top:3%;gap:2px}.fp .av{width:min(104px,24vh)!important;height:min(104px,24vh)!important;font-size:min(58px,13vh)!important}
+  .fp b{font-size:min(30px,8vh)}
+  .fw{top:60%;font-size:clamp(24px,11vh,56px)}
+}
+/* tablets and unfolded phones */
+@media(min-width:600px) and (min-height:700px){
+  #home .col{max-width:500px;gap:16px}
+  #home .brand,#home .play{gap:16px}
+  #home .logo{width:180px}
+  #home h1{font-size:62px}
+  #home .sub{font-size:17px}
+  #hnav{grid-template-columns:repeat(3,minmax(0,180px));justify-content:center}
+  #lobby>*{width:100%;max-width:620px;margin-left:auto;margin-right:auto}
+  #friends{align-items:center;padding:20px}.fbox{border-radius:26px;border-bottom:1px solid var(--bd,#999)}
+  #status,#links{font-size:18px}
+  #board table{font-size:16px}
+}

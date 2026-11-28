@@ -22,14 +22,18 @@
   <div class="home-scroll">
     <i class="spark s1" aria-hidden="true">✦</i><i class="spark s2" aria-hidden="true">✦</i><i class="spark s3" aria-hidden="true">✦</i>
     <div class="col">
+      <div class="brand">
       <img class="logo" src="logo.svg" alt="Least Score logo" width="144" height="144">
       <h1>LEAST SCORE</h1>
       <div class="sub">Keep your hand low. Declare first.</div>
       <div class="memo">In the Loving Memories of Ashwani K. Gupta and Associates</div>
+      </div>
+      <div class="play">
       <input id="name" placeholder="Your name" maxlength="14" autocomplete="off" aria-label="Your name">
       <button class="btn" id="bOff">🤖 Training: play vs bots</button>
       <button class="btn" id="bFriends">👥 Play with friends</button>
       <div id="hslot"><div id="hstatus" role="status"></div></div>
+      </div>
     </div>
   </div>
   <nav id="hnav" aria-label="Main">
@@ -58,8 +62,8 @@
     <div id="lcode"></div>
     <div class="row" style="justify-content:center;margin-top:8px"><button class="ghost sm" id="lCopy">Copy code</button><button class="ghost sm" id="lShare">Share link</button></div>
   </div>
-  <div class="panel"><div style="font-weight:800;margin-bottom:4px">Players</div><div class="plist" id="plist"></div></div>
-  <div class="panel"><div style="font-weight:800;margin-bottom:4px">Game rules</div><div id="settings"></div></div>
+  <div class="panel" id="lPlayers"><div style="font-weight:800;margin-bottom:4px">Players</div><div class="plist" id="plist"></div></div>
+  <div class="panel" id="lRules"><div style="font-weight:800;margin-bottom:4px">Game rules</div><div id="settings"></div></div>
   <div id="lfoot"><button class="ghost" id="lBot">+ Bot</button><button class="btn" id="lStart">Start game</button><div id="lWait" style="color:var(--mut);display:none;flex:1;text-align:center">Waiting for the host to start…</div></div>
 </section>
 
