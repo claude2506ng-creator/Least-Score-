@@ -17,9 +17,17 @@ A card game for 2 to 8 players that runs in the browser. Plain HTML, CSS and Jav
 - Fits narrow, wide, short, tall and landscape screens, including foldables and tablets
 - Play offline against bots
 - Online rooms with a 6-character code, spectators, and automatic host takeover
+- Invite by QR code, and join with the built-in camera scanner or from a photo
 - Two game types: Least Score and Knockout
 - 26 free themes, card backs, profile photos and emoji reactions
 - Installable on phones (PWA), and offline play after the first visit
+
+## Invite with a QR code
+
+1. The host chooses **Play with friends → Create online room**, then **QR code** in the lobby.
+2. A friend chooses **Play with friends → Scan QR code**, then **Join game** or **Watch**. A normal phone camera also works.
+
+The in-app camera needs an `https` address (GitHub Pages provides one) and camera permission.
 
 ## Publish with GitHub Pages
 
@@ -55,6 +63,7 @@ Card values: A = 1, 2 to 9 = face value, 10 / J / Q / K = 10. On your turn, thro
 | `styles.css` | Layout and themes |
 | `app.js` | Game engine, bots, networking and interface |
 | `logo.svg` | Animated logo |
+| `qrcode.js`, `jsqr.js` | QR code maker and reader (see `THIRD-PARTY-LICENSES.txt`) |
 | `sw.js` | Offline support |
 | `manifest.webmanifest` | App name and icons for installing |
 | `icon-*.png`, `apple-touch-icon.png`, `favicon*` | App and browser icons |

@@ -1,6 +1,6 @@
 /* Least Score service worker: always tries the network first (so updates show up), falls back to the saved copy offline. */
-const CACHE = "least-score-v2";
-const FILES = ["./", "index.html", "styles.css", "app.js", "logo.svg", "favicon.svg", "favicon-32.png",
+const CACHE = "least-score-v3";
+const FILES = ["./", "index.html", "styles.css", "app.js", "qrcode.js", "jsqr.js", "logo.svg", "favicon.svg", "favicon-32.png",
   "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "manifest.webmanifest"];
 
 self.addEventListener("install", e => {

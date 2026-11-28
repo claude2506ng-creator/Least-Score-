@@ -583,6 +583,7 @@ function show(id){
   document.querySelectorAll(".screen").forEach(e=>e.classList.toggle("on",e.id===id));
   document.body.classList.toggle("athome",id==="home");
   placeFs(id);
+  if(id!=="lobby")closeQr();
   if(id!=="home")closeFriends();else fitTitle();
 }
 function placeFs(id){
@@ -597,7 +598,7 @@ function fitTitle(){
   for(let fs=parseFloat(getComputedStyle(h).fontSize);h.scrollWidth>h.clientWidth&&fs>22;fs--)h.style.fontSize=(fs-1)+"px";
 }
 function openFriends(){$("#friends").classList.add("on");$("#fslot").appendChild($("#hstatus"))}
-function closeFriends(){$("#friends").classList.remove("on");$("#hslot").appendChild($("#hstatus"));if(!connecting)$("#hstatus").textContent=""}
+function closeFriends(){closeScan();$("#friends").classList.remove("on");$("#hslot").appendChild($("#hstatus"));if(!connecting)$("#hstatus").textContent=""}
 function banner(t){const b=$("#banner");b.textContent=t;b.classList.remove("go");void b.offsetWidth;b.classList.add("go")}
 
 /* ---- card elements */
@@ -1268,7 +1269,7 @@ $("#hRefresh").onclick=()=>{if(!S)return;if(S.join)S.join();else S.flush();toast
 $("#lBot").onclick=()=>S&&S.send({t:"addbot"});$("#lStart").onclick=()=>S&&S.send({t:"start"});
 $("#lCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("#lcode").textContent);toast("Code copied")}catch(e){toast("Code: "+$("#lcode").textContent)}};
 $("#lShare").onclick=async()=>{
-  const code=$("#lcode").textContent,url=location.href.split("#")[0]+"#"+code;
+  const code=$("#lcode").textContent,url=roomUrl(code);
   try{if(navigator.share)await navigator.share({title:"Least Score",text:"Join my Least Score room: "+code,url});else{await navigator.clipboard.writeText(url);toast("Link copied")}}catch(e){}
 };
 $("#deck").onclick=()=>sendPlay("deck");
@@ -1310,3 +1311,134 @@ document.body.classList.add("athome");
 /* a shared room link (…#CODE) opens the join sheet with the code filled in */
 if(location.hash.length>1){$("#code").value=location.hash.slice(1).toUpperCase().slice(0,7);openFriends()}
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+/* ============================================================ room QR code + in-app scanner */
+const libs={};
+function loadLib(src){
+  if(!libs[src])libs[src]=new Promise((res,rej)=>{
+    const s=document.createElement("script");s.src=src;s.onload=res;
+    s.onerror=()=>{delete libs[src];s.remove();rej(new Error("load "+src))};document.head.appendChild(s);
+  });
+  return libs[src];
+}
+const roomUrl=code=>location.href.split("#")[0]+"#"+code;
+/* accepts a room link or a bare code; anything else is ignored (a scanned link is never opened) */
+function parseRoom(text){
+  let t=String(text||"").trim();const i=t.lastIndexOf("#");if(i>=0)t=t.slice(i+1);
+  t=t.toUpperCase();
+  return t.length===6&&"HEM".includes(t[0])&&[...t.slice(1)].every(c=>CODE_ALPHA.includes(c))?t:"";
+}
+/* ---- show the QR for this room */
+async function showQr(code){
+  if(!code)return;
+  try{await loadLib("qrcode.js")}catch(e){toast("Could not create the QR code. Check your internet and try again.");return}
+  const q=qrcode(0,"M");q.addData(location.protocol.startsWith("http")?roomUrl(code):code);q.make();
+  const n=q.getModuleCount(),quiet=4,px=Math.max(4,Math.floor(720/(n+quiet*2))),size=(n+quiet*2)*px;
+  openBox('<div class="qrbox"><b>Scan to join</b><canvas id="qrCanvas" class="qrimg" role="img" aria-label="QR code for room '+esc(code)+'"></canvas><div class="qrcode">'+esc(code)+'</div><div class="qrhint">Open Least Score → Play with friends → Scan QR code, or use your phone camera.</div><button class="btn" id="rClose">Done</button></div>');
+  const c=$("#qrCanvas");c.width=c.height=size;const x=c.getContext("2d");
+  x.fillStyle="#fff";x.fillRect(0,0,size,size);x.fillStyle="#000";     /* always black on white so every camera can read it */
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+quiet)*px,(r+quiet)*px,px,px);
+}
+function closeQr(){if($("#qrCanvas")){$("#rules").style.display="none";$("#rules .box").innerHTML=""}}
+/* ---- scanner */
+let scanRun=null;
+const scanBox=()=>$("#scan");
+function scanState(state,msg){scanBox().dataset.state=state;$("#sMsg").textContent=msg||""}
+function openScan(){$("#hstatus").textContent="";scanBox().classList.add("on");startCamera()}
+function closeScan(){stopCamera();scanBox().classList.remove("on")}
+function stopCamera(){
+  const run=scanRun;scanRun=null;
+  if(run){clearTimeout(run.timer);if(run.stream)run.stream.getTracks().forEach(t=>t.stop())}
+  $("#sVideo").srcObject=null;
+}
+function camError(e){
+  if(e&&(e.name==="NotAllowedError"||e.name==="SecurityError"))return"Camera access is blocked. Allow the camera for this site in your browser settings, or scan from a photo.";
+  if(e&&(e.name==="NotFoundError"||e.name==="OverconstrainedError"))return"No camera found. Scan from a photo instead.";
+  return"The camera could not start. Close other camera apps and try again, or scan from a photo.";
+}
+/* reads a QR from a canvas-drawable source with the bundled decoder */
+const scanCanvas=document.createElement("canvas");
+function decodeWithLib(source,w,h,max){
+  const s=Math.min(1,max/Math.max(w,h)),cw=Math.max(1,Math.round(w*s)),ch=Math.max(1,Math.round(h*s));
+  scanCanvas.width=cw;scanCanvas.height=ch;
+  const x=scanCanvas.getContext("2d",{willReadFrequently:true});x.fillStyle="#fff";x.fillRect(0,0,cw,ch);x.drawImage(source,0,0,cw,ch);
+  const r=jsQR(x.getImageData(0,0,cw,ch).data,cw,ch,{inversionAttempts:"attemptBoth"});
+  return r?r.data:"";
+}
+/* uses the phone's built-in barcode reader when there is one, otherwise jsqr.js */
+async function makeReader(){
+  let det=null;
+  try{if("BarcodeDetector"in window&&(await BarcodeDetector.getSupportedFormats()).includes("qr_code"))det=new BarcodeDetector({formats:["qr_code"]})}catch(e){det=null}
+  if(!det)await loadLib("jsqr.js");
+  return async v=>{
+    if(det){
+      try{const r=await det.detect(v);return r[0]?r[0].rawValue:""}
+      catch(e){await loadLib("jsqr.js");det=null}
+    }
+    return decodeWithLib(v,v.videoWidth,v.videoHeight,800);
+  };
+}
+async function startCamera(){
+  stopCamera();const run=scanRun={stream:null,timer:null};
+  scanState("live","Starting the camera…");
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    scanState("off",window.isSecureContext?"This browser cannot open the camera here. Scan from a photo instead.":"The camera only works on a secure (https) address. Scan from a photo instead.");return;
+  }
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}})}
+  catch(e){if(scanRun===run)scanState("off",camError(e));return}
+  if(scanRun!==run){stream.getTracks().forEach(t=>t.stop());return}   /* closed while the permission prompt was open */
+  run.stream=stream;const v=$("#sVideo");v.srcObject=stream;try{await v.play()}catch(e){}
+  let read;
+  try{read=await makeReader()}catch(e){if(scanRun===run){stopCamera();scanState("off","Could not load the scanner. Check your internet and try again.")}return}
+  if(scanRun!==run)return;
+  scanState("live","Point the camera at the room QR code");
+  const loop=async()=>{
+    if(scanRun!==run)return;
+    if(v.readyState>=2&&v.videoWidth){
+      try{const text=await read(v);if(scanRun!==run)return;if(text&&scanResult(text))return}catch(e){}
+    }
+    run.timer=setTimeout(loop,160);
+  };
+  loop();
+}
+function scanResult(text){
+  const code=parseRoom(text);
+  if(!code){$("#sMsg").textContent="That QR code is not a Least Score room";return false}
+  stopCamera();$("#sCode").textContent=code;scanState("found","Room found");snd("pop");buzz(60);return true;
+}
+async function scanPhoto(file){
+  if(!file)return;
+  stopCamera();scanState("off","Reading the photo…");
+  const url=URL.createObjectURL(file);
+  try{
+    await loadLib("jsqr.js");
+    const img=new Image();img.src=url;await img.decode();
+    let text="";
+    for(const max of[1000,600,1600]){text=decodeWithLib(img,img.naturalWidth,img.naturalHeight,max);if(text)break}
+    if(!scanBox().classList.contains("on"))return;
+    if(!text)scanState("off","No QR code found in that photo. Try a sharper, closer picture.");
+    else if(!scanResult(text))scanState("off","That QR code is not a Least Score room");
+  }catch(e){scanState("off","Could not read that photo")}
+  finally{URL.revokeObjectURL(url)}
+}
+function useScanned(spectate){const code=$("#sCode").textContent;closeScan();$("#code").value=code;openFriends();startJoin(spectate)}
+$("#lQr").onclick=()=>showQr($("#lcode").textContent);
+$("#bScan").onclick=openScan;
+$("#sClose").onclick=closeScan;
+$("#sRetry").onclick=startCamera;
+$("#sJoin").onclick=()=>useScanned(false);
+$("#sWatch").onclick=()=>useScanned(true);
+$("#sFile").onchange=e=>{scanPhoto(e.target.files[0]);e.target.value=""};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeScan()});
+/* release the camera whenever the app is in the background */
+document.addEventListener("visibilitychange",()=>{
+  if(!scanBox().classList.contains("on"))return;
+  if(document.hidden){if(scanRun){stopCamera();scanState("off","Camera paused")}}
+  else if(scanBox().dataset.state==="off"&&$("#sMsg").textContent==="Camera paused")startCamera();
+});
+/* a room link opened while the game is already running on the home screen */
+addEventListener("hashchange",()=>{
+  const code=parseRoom(location.hash);
+  if(code&&!S&&$("#home").classList.contains("on")){$("#code").value=code;openFriends()}
+});

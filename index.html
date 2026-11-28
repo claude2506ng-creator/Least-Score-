@@ -50,7 +50,7 @@
     <button class="btn" id="bNew">Create online room</button>
     <div class="or">or join a room</div>
     <div class="row"><input id="code" placeholder="Room code" maxlength="7" autocapitalize="characters" autocomplete="off" aria-label="Room code" style="text-transform:uppercase"><button class="ghost" id="bJoin" style="min-width:96px">Join</button></div>
-    <button class="ghost" id="bWatch">👀 Watch a room (spectate)</button>
+    <div class="falt"><button class="ghost" id="bScan">📷 Scan QR code</button><button class="ghost" id="bWatch">👀 Watch a room (spectate)</button></div>
     <div id="fslot"></div>
     <button class="ghost" id="fClose">Close</button>
   </div>
@@ -60,7 +60,7 @@
   <div class="top"><button class="ghost sm" id="lLeave">Leave</button><div id="lhead" style="font-weight:800;font-size:20px"></div></div>
   <div class="panel" id="lcodeBox" style="text-align:center">
     <div id="lcode"></div>
-    <div class="row" style="justify-content:center;margin-top:8px"><button class="ghost sm" id="lCopy">Copy code</button><button class="ghost sm" id="lShare">Share link</button></div>
+    <div class="row" style="justify-content:center;margin-top:8px"><button class="ghost sm" id="lCopy">Copy code</button><button class="ghost sm" id="lShare">Share link</button><button class="ghost sm" id="lQr">🔳 QR code</button></div>
   </div>
   <div class="panel" id="lPlayers"><div style="font-weight:800;margin-bottom:4px">Players</div><div class="plist" id="plist"></div></div>
   <div class="panel" id="lRules"><div style="font-weight:800;margin-bottom:4px">Game rules</div><div id="settings"></div></div>
@@ -89,6 +89,23 @@
 <div id="rules"><div class="box"></div></div>
 <div id="kp"><div class="kbox" id="kpBody"></div></div>
 
+<div id="scan">
+  <div class="sbox" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <div id="sTitle">Scan room QR</div>
+    <div id="sView"><video id="sVideo" playsinline muted autoplay></video><div class="sframe"><i></i></div></div>
+    <div class="sside">
+      <div id="sMsg" role="status"></div>
+      <div id="sFound">
+        <div id="sCode"></div>
+        <button class="btn" id="sJoin">Join game</button>
+        <button class="ghost" id="sWatch">👀 Watch</button>
+      </div>
+      <button class="ghost" id="sRetry">Scan again</button>
+      <label class="ghost" id="sPhoto">🖼️ Scan from a photo<input type="file" id="sFile" accept="image/*" hidden></label>
+      <button class="ghost" id="sClose">Close</button>
+    </div>
+  </div>
+</div>
 <script src="app.js"></script>
 </body>
 </html>
