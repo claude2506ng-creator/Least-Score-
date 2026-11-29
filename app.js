@@ -239,6 +239,8 @@ class Engine{
     const surv=this.players.filter(p=>!p.out);
     if(surv.length===1&&(this.phase==="turn"||this.phase==="round_end"))this.endByKick(surv[0],q);
     else if(wasTurn){this.turn=this.next(q.id);this.touch()}
+    /* the kicked player's cards go back into circulation, and they no longer see them while watching */
+    this.history.push(...q.hand);q.hand=[];
     return null;
   }
   endByKick(champ,q){
